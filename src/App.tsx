@@ -87,6 +87,7 @@ export default function App() {
   const [primaryName, setPrimaryName] = useState("");
   const [partnerName, setPartnerName] = useState("");
   const [basicsMessage, setBasicsMessage] = useState("");
+  const [pendingPlannerInput, setPendingPlannerInput] = useState("");
   const referenceInputRef = useRef<HTMLInputElement | null>(null);
 
   const isNamesStage = state.activeStage === stageIds.s1Names;
@@ -133,6 +134,9 @@ export default function App() {
 
   const composerPlaceholder = state.uiHints.composerPlaceholder || stageFallback.placeholder;
   const suggestionReplies = state.uiHints.suggestedReplies ?? [];
+  const plannerWaitMessage = state.activeStage === stageIds.s5Brief
+    ? "Let me pull this together..."
+    : "Let me think about that...";
 
   const sidebarOccasion = state.plannerNotes.occasion;
   const sidebarFeeling = state.plannerNotes.feeling;
@@ -149,13 +153,25 @@ export default function App() {
 
     const submittedMessage = basicsMessage.trim();
     setBasicsMessage("");
-    await submitMessage(submittedMessage);
+    setPendingPlannerInput(submittedMessage);
+
+    try {
+      await submitMessage(submittedMessage);
+    } finally {
+      setPendingPlannerInput("");
+    }
   }
 
   async function handleSuggestedReply(reply: string) {
     if (state.backendStatus !== "ready" || state.isSubmitting) return;
     setBasicsMessage("");
-    await submitMessage(reply);
+    setPendingPlannerInput(reply);
+
+    try {
+      await submitMessage(reply);
+    } finally {
+      setPendingPlannerInput("");
+    }
   }
 
   if (isConversationStage) {
@@ -164,7 +180,7 @@ export default function App() {
         <div className="grid min-h-screen grid-cols-[260px_1fr]">
           <aside className="relative min-h-screen border-r border-[#e5e8ef] bg-white px-[32px] py-[54px]">
             <div className="text-[20px] font-semibold tracking-[-0.02em] text-accent">happinest</div>
-            <div className="mt-[11px] text-[13px] italic leading-[1.5] text-[#8e98aa]">
+            <div className="mt-[11px] text-[13px] italic leading-[1.5] text-[#667085]">
               {displayCouple}{sidebarOccasion ? ` · ${sidebarOccasion}` : ""}
             </div>
             <div className="mt-[41px] h-[4px] w-[203px] rounded-full bg-[#e3e7ee]">
@@ -173,26 +189,26 @@ export default function App() {
 
             <div className="mt-[40px] space-y-[26px]">
               <div>
-                <div className="text-[13px] font-semibold uppercase tracking-[0.18em] text-[#737b8d]">The Couple</div>
-                <div className="mt-[10px] text-[13px] italic leading-[1.5] text-[#4f5868]">{displayCouple}</div>
+                <div className="text-[12px] font-semibold uppercase tracking-[0.18em] text-[#5f6878]">The Couple</div>
+                <div className="mt-[9px] text-[14px] italic leading-[1.5] text-[#2f3748]">{displayCouple}</div>
               </div>
 
               {sidebarOccasion ? (
                 <div>
-                  <div className="text-[13px] font-semibold uppercase tracking-[0.18em] text-[#737b8d]">The Occasion</div>
-                  <div className="mt-[10px] text-[13px] italic leading-[1.5] text-[#4f5868]">{sidebarOccasion}</div>
+                  <div className="text-[12px] font-semibold uppercase tracking-[0.18em] text-[#5f6878]">The Occasion</div>
+                  <div className="mt-[9px] text-[14px] italic leading-[1.5] text-[#2f3748]">{sidebarOccasion}</div>
                 </div>
               ) : null}
 
               {sidebarFeeling ? (
                 <div>
-                  <div className="text-[13px] font-semibold uppercase tracking-[0.18em] text-[#737b8d]">The Feeling</div>
-                  <div className="mt-[10px] text-[13px] italic leading-[1.5] text-[#4f5868]">{sidebarFeeling}</div>
+                  <div className="text-[12px] font-semibold uppercase tracking-[0.18em] text-[#5f6878]">The Feeling</div>
+                  <div className="mt-[9px] text-[14px] italic leading-[1.5] text-[#2f3748]">{sidebarFeeling}</div>
                 </div>
               ) : null}
             </div>
 
-            <button className="absolute bottom-[36px] left-[32px] text-[12px] italic tracking-[0.01em] text-[#98a1b2]">
+            <button className="absolute bottom-[36px] left-[32px] text-[12px] italic tracking-[0.01em] text-[#7f8898] hover:text-accent">
               What is a wedding brief?
             </button>
           </aside>
@@ -234,8 +250,11 @@ export default function App() {
                   </div>
                 ) : null}
 
-                {state.isSubmitting ? (
-                  <div className="mt-[28px] text-[15px] italic text-[#8f98aa]">Reading this...</div>
+                {state.isSubmitting && pendingPlannerInput ? (
+                  <div className="mt-[36px] max-w-[720px]">
+                    <div className="text-[14px] font-medium leading-[1.45] tracking-[-0.01em] text-[#667085]">{pendingPlannerInput}</div>
+                    <div className="mt-[12px] text-[15px] italic leading-[1.45] text-[#98a1b2]">{plannerWaitMessage}</div>
+                  </div>
                 ) : null}
 
                 {state.errorMessage ? (
@@ -245,7 +264,7 @@ export default function App() {
             </div>
 
             <form onSubmit={handleBasicsSubmit} className="absolute bottom-0 left-0 right-0 border-t border-[#e4e7ee] bg-white/90 px-[40px] py-[16px] backdrop-blur">
-              <div className="mx-auto flex max-w-[1044px] items-center gap-[16px]">
+              <div className="mx-auto flex max-w-[760px] items-center gap-[16px]">
                 <div className="relative min-w-0 flex-1">
                   <input
                     value={basicsMessage}
@@ -304,8 +323,8 @@ export default function App() {
 
   return (
     <main className="min-h-screen bg-white text-ink">
-      <div className="grid min-h-screen grid-cols-1 xl:grid-cols-[40.3%_59.7%]">
-        <section className="relative flex min-h-screen overflow-hidden border-b border-border px-8 py-8 sm:px-12 lg:px-16 xl:border-b-0 xl:border-r">
+      <div className="grid min-h-screen grid-cols-1 lg:grid-cols-[40.3%_59.7%]">
+        <section className="relative flex min-h-screen overflow-hidden border-b border-border px-8 py-8 sm:px-12 lg:px-16 lg:border-b-0 lg:border-r">
           <div className="flex min-h-full w-full flex-col">
             <div className="pt-4">
               <span className="text-[17px] font-semibold tracking-[-0.01em] text-accent">happinest</span>
