@@ -178,12 +178,12 @@ export default function App() {
             </button>
           </aside>
 
-          <section className="relative min-h-screen overflow-y-auto bg-gradient-to-br from-white via-white to-[#fff4fb]">
+          <section className="relative flex min-h-screen flex-col items-center overflow-y-auto bg-gradient-to-br from-white via-white to-[#fff4fb]">
             <div className="absolute right-[41px] top-[36px] text-[14px] leading-6 text-[#9aa3b4]">
               Already have an account? <a href="#" className="font-medium text-accent">Sign in</a>
             </div>
 
-            <div className="ml-[310px] mt-[166px] max-w-[690px]">
+            <div className="w-full max-w-[720px] px-[24px] pt-[166px]">
               <h1 className="text-[24px] font-semibold leading-[1.25] tracking-[-0.02em] text-ink">
                 {displayCouple} — congratulations.
               </h1>
@@ -195,7 +195,7 @@ export default function App() {
               </p>
             </div>
 
-            <div className="ml-[310px] mt-[34px] max-w-[690px] space-y-[18px] pb-[120px]">
+            <div className="w-full max-w-[720px] space-y-[18px] px-[24px] pb-[120px] pt-[34px]">
               {conversationMessages.map((message) => (
                 <div
                   key={message.id}
@@ -234,8 +234,8 @@ export default function App() {
               ) : null}
             </div>
 
-            <form onSubmit={handleBasicsSubmit} className="absolute bottom-0 left-0 right-0 border-t border-[#e4e7ee] bg-white/90 px-[40px] py-[16px] backdrop-blur">
-              <div className="flex items-center gap-[16px]">
+            <form onSubmit={handleBasicsSubmit} className="sticky bottom-0 mt-auto w-full border-t border-[#e4e7ee] bg-white/90 px-[24px] py-[16px] backdrop-blur">
+              <div className="mx-auto flex w-full max-w-[720px] items-center gap-[16px]">
                 <div className="relative min-w-0 flex-1">
                   <input
                     value={basicsMessage}
