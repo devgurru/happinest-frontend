@@ -36,6 +36,19 @@ export type StageDecision = {
   stage: StageId | string;
 };
 
+export type PlannerConversationMessage = {
+  role: "planner" | "user" | "system";
+  stage: StageId | string;
+  messageType: string;
+  displayFormat: string;
+  text: string;
+};
+
+export type ConversationUiHints = {
+  composerPlaceholder: string | null;
+  suggestedReplies: string[];
+};
+
 export type ConversationRequest = {
   sessionId: string;
   eventType: EventType;
@@ -57,4 +70,6 @@ export type ConversationResponse = {
   staleSections: string[];
   openQuestions: string[];
   plannerNotesView: PlannerNotesView;
+  message?: PlannerConversationMessage;
+  uiHints?: ConversationUiHints;
 };

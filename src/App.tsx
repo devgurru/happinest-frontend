@@ -1,6 +1,6 @@
 import { FormEvent, useMemo, useRef, useState } from "react";
 import { useConversationSession } from "./hooks/useConversationSession";
-import { stageIds } from "./types/conversation";
+import { stageIds, type PlannerConversationMessage } from "./types/conversation";
 
 function SendIcon() {
   return (
@@ -31,15 +31,64 @@ function ImageIcon() {
   );
 }
 
+type ConversationMessage = PlannerConversationMessage & {
+  id: string;
+  role: "planner" | "user" | "system";
+};
+
+function getConversationPrompt(stage: string) {
+  if (stage === stageIds.s3Personality) {
+    return "Now tell me what should feel true to both of you — culture, personality, lifestyle, family, or anything that matters.";
+  }
+
+  if (stage === stageIds.s4Vibe) {
+    return "What should the wedding feel like for guests when they arrive?";
+  }
+
+  return "Let's start with the basics. Where's the wedding, and roughly when?";
+}
+
+function getConversationPlaceholder(stage: string) {
+  if (stage === stageIds.s3Personality) {
+    return "Warm, modern, family-led, rooted in culture...";
+  }
+
+  if (stage === stageIds.s4Vibe) {
+    return "Elegant but relaxed, high-energy evenings...";
+  }
+
+  return "Beach destination in winter 2026...";
+}
+
+function toPlannerConversationMessage(requestId: string, message: PlannerConversationMessage): ConversationMessage {
+  return {
+    id: `${message.role}-${requestId}`,
+    ...message,
+  };
+}
+
+function toUserConversationMessage(text: string): ConversationMessage {
+  return {
+    id: `user-${Date.now()}`,
+    role: "user",
+    stage: "client_input",
+    messageType: "user_reply",
+    displayFormat: "plain_user_bubble",
+    text,
+  };
+}
+
 export default function App() {
   const { state, submitMessage } = useConversationSession();
   const [primaryName, setPrimaryName] = useState("");
   const [partnerName, setPartnerName] = useState("");
   const [basicsMessage, setBasicsMessage] = useState("");
+  const [conversationMessages, setConversationMessages] = useState<ConversationMessage[]>([]);
   const referenceInputRef = useRef<HTMLInputElement | null>(null);
 
   const isNamesStage = state.activeStage === stageIds.s1Names;
   const isBasicsStage = state.activeStage === stageIds.s2Basics;
+  const isConversationStage = !isNamesStage;
 
   const displayCouple = useMemo(() => {
     const first = primaryName.trim();
@@ -69,19 +118,52 @@ export default function App() {
     return "Your names personalise everything from here.";
   }, [state.backendStatus, state.errorMessage, state.plannerReply]);
 
+  const conversationPrompt = useMemo(() => getConversationPrompt(state.activeStage), [state.activeStage]);
+  const conversationPlaceholder = useMemo(
+    () => state.uiHints.composerPlaceholder ?? getConversationPlaceholder(state.activeStage),
+    [state.activeStage, state.uiHints.composerPlaceholder],
+  );
+
   async function handleNamesSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!canSubmitNames) return;
-    await submitMessage(`We're ${primaryName.trim()} and ${partnerName.trim()}.`);
+
+    const response = await submitMessage(`We're ${primaryName.trim()} and ${partnerName.trim()}.`);
+    if (response?.message) {
+      setConversationMessages([toPlannerConversationMessage(response.requestId, response.message ?? {
+          role: "planner" as const,
+          stage: response.stageDecision.stage,
+          messageType: "planner_response",
+          displayFormat: "planner_fallback_block",
+          text: response.plannerReply,
+        })]);
+    }
   }
 
   async function handleBasicsSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!canSubmitBasics) return;
-    await submitMessage(basicsMessage.trim());
+
+    const submittedMessage = basicsMessage.trim();
+    setBasicsMessage("");
+    setConversationMessages((current) => [...current, toUserConversationMessage(submittedMessage)]);
+
+    const response = await submitMessage(submittedMessage);
+    if (response?.message) {
+      setConversationMessages((current) => [
+        ...current,
+        toPlannerConversationMessage(response.requestId, response.message ?? {
+          role: "planner" as const,
+          stage: response.stageDecision.stage,
+          messageType: "planner_response",
+          displayFormat: "planner_fallback_block",
+          text: response.plannerReply,
+        }),
+      ]);
+    }
   }
 
-  if (isBasicsStage) {
+  if (isConversationStage) {
     return (
       <main className="min-h-screen bg-[#fffafd] text-ink">
         <div className="grid min-h-screen grid-cols-[260px_1fr]">
@@ -96,7 +178,7 @@ export default function App() {
             </button>
           </aside>
 
-          <section className="relative min-h-screen overflow-hidden bg-gradient-to-br from-white via-white to-[#fff4fb]">
+          <section className="relative min-h-screen overflow-y-auto bg-gradient-to-br from-white via-white to-[#fff4fb]">
             <div className="absolute right-[41px] top-[36px] text-[14px] leading-6 text-[#9aa3b4]">
               Already have an account? <a href="#" className="font-medium text-accent">Sign in</a>
             </div>
@@ -109,8 +191,47 @@ export default function App() {
                 I'll ask you a few things to understand your vision. Then I'll put together a complete wedding plan — identity, schedule, budget, vendors — all of it.
               </p>
               <p className="mt-[20px] text-[18px] leading-[1.5] text-[#737b8d]">
-                Let's start with the basics. Where's the wedding, and roughly when?
+                {conversationPrompt}
               </p>
+            </div>
+
+            <div className="ml-[310px] mt-[34px] max-w-[690px] space-y-[18px] pb-[120px]">
+              {conversationMessages.map((message) => (
+                <div
+                  key={message.id}
+                  data-message-type={message.messageType}
+                  data-display-format={message.displayFormat}
+                  className={message.role === "user" ? "flex justify-end" : "flex justify-start"}
+                >
+                  {message.role === "planner" ? (
+                    <div className="max-w-[580px]">
+                      <div className="mb-[7px] text-[12px] font-medium tracking-[-0.01em] text-[#8f98aa]">
+                        Happinest Planner
+                      </div>
+                      <div className="whitespace-pre-line rounded-[18px] rounded-bl-[6px] bg-white px-[18px] py-[14px] text-[15px] leading-[1.55] text-[#4f5868] shadow-[0_8px_24px_rgba(30,41,59,0.08)] ring-1 ring-[#eceff5]">
+                        {message.text}
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="max-w-[520px] rounded-[18px] rounded-br-[6px] bg-accent px-[18px] py-[14px] text-[15px] leading-[1.55] text-white shadow-[0_8px_24px_rgba(210,54,142,0.16)]">
+                      {message.text}
+                    </div>
+                  )}
+                </div>
+              ))}
+
+              {state.isSubmitting ? (
+                <div className="flex justify-start">
+                  <div className="max-w-[320px]">
+                    <div className="mb-[7px] text-[12px] font-medium tracking-[-0.01em] text-[#8f98aa]">
+                      Happinest Planner
+                    </div>
+                    <div className="rounded-[18px] rounded-bl-[6px] bg-white px-[18px] py-[14px] text-[15px] leading-[1.55] text-[#8f98aa] shadow-[0_8px_24px_rgba(30,41,59,0.08)] ring-1 ring-[#eceff5]">
+                      Reading this...
+                    </div>
+                  </div>
+                </div>
+              ) : null}
             </div>
 
             <form onSubmit={handleBasicsSubmit} className="absolute bottom-0 left-0 right-0 border-t border-[#e4e7ee] bg-white/90 px-[40px] py-[16px] backdrop-blur">
@@ -119,7 +240,7 @@ export default function App() {
                   <input
                     value={basicsMessage}
                     onChange={(event) => setBasicsMessage(event.target.value)}
-                    placeholder="Delhi, March 2026..."
+                    placeholder={conversationPlaceholder}
                     className="h-[56px] w-full rounded-[11px] border border-[#dfe3eb] bg-white py-0 pl-[16px] pr-[86px] text-[15px] text-ink outline-none placeholder:text-[#a9b1c0] focus:border-accent"
                   />
                   <input

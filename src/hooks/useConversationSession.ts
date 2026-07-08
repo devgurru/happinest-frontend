@@ -4,6 +4,8 @@ import {
   eventTypes,
   stageIds,
   type ConversationResponse,
+  type ConversationUiHints,
+  type PlannerConversationMessage,
   type PlannerNotesView,
   type StageId,
 } from "../types/conversation";
@@ -16,10 +18,17 @@ const emptyNotes: PlannerNotesView = {
   plan: "",
 };
 
+const emptyUiHints: ConversationUiHints = {
+  composerPlaceholder: null,
+  suggestedReplies: [],
+};
+
 export function useConversationSession() {
   const [sessionId] = useState(() => crypto.randomUUID());
   const [activeStage, setActiveStage] = useState<StageId>(stageIds.s1Names);
   const [plannerReply, setPlannerReply] = useState("");
+  const [latestMessage, setLatestMessage] = useState<PlannerConversationMessage | null>(null);
+  const [uiHints, setUiHints] = useState<ConversationUiHints>(emptyUiHints);
   const [plannerNotes, setPlannerNotes] = useState<PlannerNotesView>(emptyNotes);
   const [openQuestions, setOpenQuestions] = useState<string[]>([]);
   const [staleSections, setStaleSections] = useState<string[]>([]);
@@ -65,6 +74,8 @@ export function useConversationSession() {
       sessionId,
       activeStage,
       plannerReply,
+      latestMessage,
+      uiHints,
       plannerNotes,
       openQuestions,
       staleSections,
@@ -78,6 +89,8 @@ export function useConversationSession() {
       sessionId,
       activeStage,
       plannerReply,
+      latestMessage,
+      uiHints,
       plannerNotes,
       openQuestions,
       staleSections,
@@ -124,13 +137,23 @@ export function useConversationSession() {
   }
 
   function applyResponse(response: ConversationResponse) {
+    const responseMessage = response.message ?? {
+      role: "planner" as const,
+      stage: response.stageDecision.stage,
+      messageType: "planner_response",
+      displayFormat: "planner_fallback_block",
+      text: response.plannerReply,
+    };
+
     setPlannerReply(response.plannerReply);
+    setLatestMessage(responseMessage);
+    setUiHints(response.uiHints ?? emptyUiHints);
     setPlannerNotes(response.plannerNotesView);
     setOpenQuestions(response.openQuestions);
     setStaleSections(response.staleSections);
     setMemoryVersion(response.updatedMemoryVersion);
     setResponseSource(response.responseSource);
-    setActiveStage(response.stageDecision.stage as StageId);
+    setActiveStage(responseMessage.stage as StageId);
   }
 
   return {
