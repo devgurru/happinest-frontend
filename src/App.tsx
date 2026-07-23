@@ -636,13 +636,13 @@ export default function App() {
                       htmlFor="primary-name"
                       className="block text-[14px] font-medium text-ink"
                     >
-                      Your name
+                      Groom name
                     </label>
                     <input
                       id="primary-name"
                       value={primaryName}
                       onChange={(event) => setPrimaryName(event.target.value)}
-                      placeholder="e.g. Priya"
+                      placeholder="e.g. Arjun"
                       autoComplete="given-name"
                       className="mt-3 h-[54px] w-full rounded-[12px] border border-[#ef4d9a] px-4 text-[17px] text-ink outline-none placeholder:text-[#b6bdcb] focus:ring-0"
                     />
@@ -653,13 +653,13 @@ export default function App() {
                       htmlFor="partner-name"
                       className="block text-[14px] font-medium text-ink"
                     >
-                      Their name
+                      Bride name
                     </label>
                     <input
                       id="partner-name"
                       value={partnerName}
                       onChange={(event) => setPartnerName(event.target.value)}
-                      placeholder="e.g. Arjun"
+                      placeholder="e.g. Priya"
                       autoComplete="additional-name"
                       className="mt-3 h-[54px] w-full rounded-[12px] border border-border px-4 text-[17px] text-ink outline-none placeholder:text-[#b6bdcb] focus:border-[#ef4d9a] focus:ring-0"
                     />
