@@ -59,6 +59,48 @@ export type ConversationRequest = {
   };
 };
 
+export type SuggestionItem = {
+  label: string;
+  category?: string | null;
+};
+
+export type DirectionOption = {
+  id: string;
+  name: string;
+  rankOrder: number;
+  fitScore: number | null;
+  reasonText: string;
+  siteType: string;
+  shortDescription: string;
+  profileJson: {
+    styleTags?: string[];
+    vibeTags?: string[];
+    seasonTags?: string[];
+    audienceFit?: string[];
+    luxuryLevel?: string;
+    settingTags?: string[];
+    spatialMood?: string[];
+    colorSignals?: string[];
+    personaSignals?: string[];
+    culturalSignals?: string[];
+    narrativeSignals?: string[];
+    plannerInterpretation?: string;
+  };
+  heroImageUrl: string | null;
+  galleryJson: string[];
+  isActive: boolean;
+  seedVersion: string | null;
+  styleTags: string[];
+  vibeTags: string[];
+};
+
+export type ArtifactContent = {
+  briefText?: string;
+  briefQuote?: string;
+  directionOptions?: DirectionOption[];
+  summaryText?: string;
+};
+
 export type ConversationResponse = {
   requestId: string;
   sessionId: string;
@@ -70,6 +112,8 @@ export type ConversationResponse = {
   staleSections: string[];
   openQuestions: string[];
   plannerNotesView: PlannerNotesView;
+  suggestions?: (SuggestionItem | string)[];
   message?: PlannerConversationMessage;
   uiHints?: ConversationUiHints;
+  artifactContent?: ArtifactContent | null;
 };

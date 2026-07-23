@@ -1,8 +1,12 @@
 import { useEffect, useMemo, useState } from "react";
-import { getBackendHealth, postConversationTurn } from "../lib/api";
 import {
-  eventTypes,
+  createSession,
+  getBackendHealth,
+  postConversationTurn,
+} from "../lib/api";
+import {
   stageIds,
+  type ArtifactContent,
   type ConversationResponse,
   type ConversationUiHints,
   type PlannerConversationMessage,
@@ -24,19 +28,25 @@ const emptyUiHints: ConversationUiHints = {
 };
 
 export function useConversationSession() {
-  const [sessionId] = useState(() => crypto.randomUUID());
+  const [sessionId, setSessionId] = useState<string>("");
   const [activeStage, setActiveStage] = useState<StageId>(stageIds.s1Names);
   const [plannerReply, setPlannerReply] = useState("");
-  const [latestMessage, setLatestMessage] = useState<PlannerConversationMessage | null>(null);
+  const [latestMessage, setLatestMessage] =
+    useState<PlannerConversationMessage | null>(null);
   const [uiHints, setUiHints] = useState<ConversationUiHints>(emptyUiHints);
-  const [plannerNotes, setPlannerNotes] = useState<PlannerNotesView>(emptyNotes);
+  const [plannerNotes, setPlannerNotes] =
+    useState<PlannerNotesView>(emptyNotes);
+  const [artifactContent, setArtifactContent] =
+    useState<ArtifactContent | null>(null);
   const [openQuestions, setOpenQuestions] = useState<string[]>([]);
   const [staleSections, setStaleSections] = useState<string[]>([]);
   const [memoryVersion, setMemoryVersion] = useState(0);
   const [responseSource, setResponseSource] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
-  const [backendStatus, setBackendStatus] = useState<"checking" | "ready" | "unavailable">("checking");
+  const [backendStatus, setBackendStatus] = useState<
+    "checking" | "ready" | "unavailable"
+  >("checking");
 
   useEffect(() => {
     let isMounted = true;
@@ -59,13 +69,8 @@ export function useConversationSession() {
     }
 
     void checkBackend();
-    const timer = window.setInterval(() => {
-      void checkBackend();
-    }, 5000);
-
     return () => {
       isMounted = false;
-      window.clearInterval(timer);
     };
   }, []);
 
@@ -77,6 +82,7 @@ export function useConversationSession() {
       latestMessage,
       uiHints,
       plannerNotes,
+      artifactContent,
       openQuestions,
       staleSections,
       memoryVersion,
@@ -92,6 +98,7 @@ export function useConversationSession() {
       latestMessage,
       uiHints,
       plannerNotes,
+      artifactContent,
       openQuestions,
       staleSections,
       memoryVersion,
@@ -102,12 +109,7 @@ export function useConversationSession() {
     ],
   );
 
-  async function submitMessage(message: string) {
-    const trimmedMessage = message.trim();
-    if (!trimmedMessage) {
-      return null;
-    }
-
+  async function startSession(primaryName: string, partnerName: string) {
     if (backendStatus !== "ready") {
       setErrorMessage("The planner service is still starting up.");
       return null;
@@ -117,19 +119,55 @@ export function useConversationSession() {
     setErrorMessage("");
 
     try {
-      const response = await postConversationTurn({
+      const response = await createSession(primaryName, partnerName);
+      applyResponse(response);
+      return response;
+    } catch (error) {
+      setErrorMessage(
+        error instanceof Error
+          ? error.message
+          : "Unable to start session right now.",
+      );
+      return null;
+    } finally {
+      setIsSubmitting(false);
+    }
+  }
+
+  async function submitMessage(message: string, imageFile?: File) {
+    const trimmedMessage = message.trim();
+    if (!trimmedMessage && !imageFile) {
+      return null;
+    }
+
+    if (backendStatus !== "ready") {
+      setErrorMessage("The planner service is still starting up.");
+      return null;
+    }
+
+    if (!sessionId) {
+      setErrorMessage("Session has not been initialized yet.");
+      return null;
+    }
+
+    setIsSubmitting(true);
+    setErrorMessage("");
+
+    try {
+      const response = await postConversationTurn(
         sessionId,
-        eventType: eventTypes.conversationTurn,
-        stage: activeStage,
-        payload: {
-          message: trimmedMessage,
-        },
-      });
+        trimmedMessage,
+        imageFile ? [imageFile] : undefined,
+      );
 
       applyResponse(response);
       return response;
     } catch (error) {
-      setErrorMessage(error instanceof Error ? error.message : "Unable to reach the planner right now.");
+      setErrorMessage(
+        error instanceof Error
+          ? error.message
+          : "Unable to reach the planner right now.",
+      );
       return null;
     } finally {
       setIsSubmitting(false);
@@ -137,6 +175,10 @@ export function useConversationSession() {
   }
 
   function applyResponse(response: ConversationResponse) {
+    const suggestedReplies: string[] = response.suggestions
+      ? response.suggestions.map((s) => (typeof s === "string" ? s : s.label))
+      : (response.uiHints?.suggestedReplies ?? []);
+
     const responseMessage = response.message ?? {
       role: "planner" as const,
       stage: response.stageDecision.stage,
@@ -145,19 +187,33 @@ export function useConversationSession() {
       text: response.plannerReply,
     };
 
+    if (response.sessionId) {
+      setSessionId(response.sessionId);
+    }
     setPlannerReply(response.plannerReply);
     setLatestMessage(responseMessage);
-    setUiHints(response.uiHints ?? emptyUiHints);
-    setPlannerNotes(response.plannerNotesView);
-    setOpenQuestions(response.openQuestions);
-    setStaleSections(response.staleSections);
-    setMemoryVersion(response.updatedMemoryVersion);
+    setArtifactContent(response.artifactContent ?? null);
+    setUiHints({
+      composerPlaceholder: response.uiHints?.composerPlaceholder ?? null,
+      suggestedReplies,
+    });
+    if (response.plannerNotesView) {
+      setPlannerNotes(response.plannerNotesView);
+    }
+    setOpenQuestions(response.openQuestions ?? []);
+    setStaleSections(response.staleSections ?? []);
+    if (typeof response.updatedMemoryVersion === "number") {
+      setMemoryVersion(response.updatedMemoryVersion);
+    }
     setResponseSource(response.responseSource);
-    setActiveStage(responseMessage.stage as StageId);
+    if (response.stageDecision?.stage) {
+      setActiveStage(response.stageDecision.stage as StageId);
+    }
   }
 
   return {
     state,
+    startSession,
     submitMessage,
   };
 }
