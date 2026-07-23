@@ -398,11 +398,51 @@ export default function App() {
                   <div className="mt-8">
                     <DirectionsView
                       directions={directionOptions}
-                      plannerReply={state.plannerReply}
-                      couple={displayCouple}
+                      plannerReply={state.plannerReply || ""}
+                      couple={displayCouple || ""}
                       occasion={sidebarOccasion || ""}
                       onSelectDirection={handleDirectionSelect}
                     />
+                  </div>
+                ) : null}
+
+                {/* Show me directions CTA on S5 */}
+                {state.activeStage === stageIds.s5Brief &&
+                state.artifactContent?.briefText &&
+                !state.isSubmitting &&
+                !isDirectionsStage ? (
+                  <div className="mt-8 max-w-[720px]">
+                    <button
+                      onClick={() => {
+                        const message = "show me directions";
+                        setBasicsMessage(message);
+                        submitMessage(message).catch((err) => {
+                          console.error("Failed to request directions:", err);
+                        });
+                      }}
+                      disabled={state.isSubmitting}
+                      className="group inline-flex items-center gap-2 rounded-lg bg-accent px-6 py-3 text-[16px] font-semibold text-white transition-all hover:bg-[#c83484] shadow-md hover:shadow-lg disabled:opacity-60 disabled:cursor-not-allowed"
+                    >
+                      Show me directions
+                      <svg
+                        width="16"
+                        height="16"
+                        viewBox="0 0 16 16"
+                        fill="none"
+                        className="translate-x-0 transition-transform group-hover:translate-x-1"
+                      >
+                        <path
+                          d="M6 12L10 8L6 4"
+                          stroke="currentColor"
+                          strokeWidth="2"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                        />
+                      </svg>
+                    </button>
+                    <div className="mt-3 text-[14px] italic text-[#98a1b2]">
+                      Or just tell me what to adjust.
+                    </div>
                   </div>
                 ) : null}
 
