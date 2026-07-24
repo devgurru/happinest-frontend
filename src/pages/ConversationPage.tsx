@@ -1,0 +1,264 @@
+import { useEffect, useMemo, useState } from "react";
+import { Sidebar } from "../components/Sidebar";
+import { BriefCard } from "../components/BriefCard";
+import { DirectionsView } from "../components/DirectionsView";
+import { ChipSuggestions } from "../components/ChipSuggestions";
+import { MessageComposer } from "../components/MessageComposer";
+import { stageIds, type DirectionOption, type StageId } from "../types/conversation";
+import type { useConversationSession } from "../hooks/useConversationSession";
+import { useSequentialTypewriter } from "../hooks/useSequentialTypewriter";
+
+
+type ConversationPageProps = {
+  session: ReturnType<typeof useConversationSession>;
+};
+
+function splitPlannerText(text: string, fallbackTitle: string, fallbackBody: string) {
+  const normalized = text ? text.trim() : "";
+  if (!normalized) {
+    return { title: fallbackTitle, body: fallbackBody };
+  }
+  const paragraphs = normalized.split(/\n+/);
+  if (paragraphs.length > 1) {
+    return {
+      title: paragraphs[0].trim(),
+      body: paragraphs.slice(1).join("\n\n").trim(),
+    };
+  }
+  const match = normalized.match(/^(.+?[.!?])\s+(.+)$/s);
+  if (!match) {
+    return { title: normalized, body: "" };
+  }
+  return { title: match[1].trim(), body: match[2].trim() };
+}
+
+function getStageFallback(stage: StageId, displayCouple: string) {
+  if (stage === stageIds.s3Personality) {
+    return {
+      eyebrow: "Getting to know you",
+      title: "Now tell me what should feel true to both of you.",
+      body: "Culture, personality, lifestyle, family, or anything that matters.",
+      placeholder: "Warm, modern, family-led, rooted in culture...",
+    };
+  }
+  if (stage === stageIds.s4Vibe) {
+    return {
+      eyebrow: "Shaping the feeling",
+      title: "What should the wedding feel like for guests?",
+      body: "Describe the energy, mood, formality, or anything people should sense when they arrive.",
+      placeholder: "Elegant but relaxed, high-energy evenings...",
+    };
+  }
+  return {
+    eyebrow: "",
+    title: `${displayCouple} — congratulations.`,
+    body: "I'll ask you a few things to understand your vision. Then I'll put together a complete wedding plan — identity, schedule, budget, vendors — all of it.\n\nLet's start with the basics. Where's the wedding, and roughly when?",
+    placeholder: "Delhi, March 2026...",
+  };
+}
+
+export function ConversationPage({ session }: ConversationPageProps) {
+  const { state, submitMessage, activeSelectedChips } = session;
+  const [selectedChips, setSelectedChips] = useState<string[]>([]);
+  const [stageChipPool, setStageChipPool] = useState<string[]>([]);
+  const [pendingInput, setPendingInput] = useState("");
+
+  const displayCouple = useMemo(() => {
+    return state.plannerNotes?.couple ? state.plannerNotes.couple : "Priya & Arjun";
+  }, [state.plannerNotes?.couple]);
+
+  const stageFallback = useMemo(
+    () => getStageFallback(state.activeStage, displayCouple),
+    [displayCouple, state.activeStage],
+  );
+
+  const activePlannerText = state.latestMessage?.text ? state.latestMessage.text : state.plannerReply;
+  const activePrompt = useMemo(
+    () => splitPlannerText(activePlannerText || "", stageFallback.title, stageFallback.body),
+    [activePlannerText, stageFallback.body, stageFallback.title],
+  );
+
+  // Sequential typewriter streaming animation for Title -> Body -> Brief -> Chips
+  const {
+    streamedTitle,
+    streamedBody,
+    streamedBriefQuote,
+    streamedBriefText,
+    allStreamingDone,
+  } = useSequentialTypewriter({
+    title: activePrompt.title,
+    body: activePrompt.body,
+    briefText: state.artifactContent?.briefText,
+    briefQuote: state.artifactContent?.briefQuote,
+  }, 12);
+
+  // Sync selectedChips & master chipPool when new turn response arrives
+  useEffect(() => {
+    const initialSelected = activeSelectedChips ? activeSelectedChips : [];
+    const suggestions = state.uiHints?.suggestedReplies
+      ? state.uiHints.suggestedReplies.map((s) => (typeof s === "string" ? s : (s as any)?.label || ""))
+      : [];
+
+    setSelectedChips(initialSelected);
+
+    // Build deduplicated master pool for current stage
+    const pool: string[] = [];
+    for (const item of [...initialSelected, ...suggestions]) {
+      if (item && item.trim() && !pool.some((p) => p.toLowerCase() === item.trim().toLowerCase())) {
+        pool.push(item.trim());
+      }
+    }
+    setStageChipPool(pool);
+  }, [activeSelectedChips, state.uiHints?.suggestedReplies, state.activeStage]);
+
+  const isDirectionsStage = state.activeStage === stageIds.s6Directions;
+  const directionOptions = (state.artifactContent?.directionOptions ? state.artifactContent.directionOptions : []) as DirectionOption[];
+  const composerPlaceholder = state.uiHints?.composerPlaceholder ? state.uiHints.composerPlaceholder : stageFallback.placeholder;
+
+  function toggleChip(chipLabel: string) {
+    setSelectedChips((prev) => {
+      const exists = prev.some((c) => c.toLowerCase() === chipLabel.toLowerCase());
+      if (exists) {
+        return prev.filter((c) => c.toLowerCase() !== chipLabel.toLowerCase());
+      }
+      return [...prev, chipLabel];
+    });
+  }
+
+  function handleDirectionSelect(directionId: string) {
+    if (directionId === "rethink") {
+      void handleMessageSubmit("None of these directions work for me, let's try something different");
+    } else {
+      const direction = directionOptions.find((d) => d.id === directionId);
+      if (direction) {
+        void handleMessageSubmit(`I'd like to go with ${direction.name}`);
+      }
+    }
+  }
+
+  async function handleMessageSubmit(messageText: string, file?: File) {
+    const combinedParts = [...selectedChips];
+    if (messageText.trim()) {
+      combinedParts.push(messageText.trim());
+    }
+    const submittedMessage = combinedParts.join(", ");
+    setPendingInput(submittedMessage || (file ? file.name : ""));
+
+    try {
+      await submitMessage(submittedMessage, file);
+    } finally {
+      setPendingInput("");
+    }
+  }
+
+  return (
+    <main className="min-h-screen bg-[#fffafd] text-ink">
+      <div className="grid min-h-screen grid-cols-[260px_1fr]">
+        <Sidebar displayCouple={displayCouple} plannerNotes={state.plannerNotes} />
+
+        <section className="relative min-h-screen overflow-y-auto bg-gradient-to-br from-white via-white to-[#fff4fb]">
+          <div className="absolute right-[41px] top-[36px] text-[14px] leading-6 text-[#9aa3b4]">
+            Already have an account?{" "}
+            <a href="#" className="font-medium text-accent">Sign in</a>
+          </div>
+
+          <div
+            className={`mx-auto flex min-h-screen w-full flex-col justify-center pb-[160px] pt-[96px] ${
+              isDirectionsStage ? "max-w-[1200px] px-8" : "max-w-[760px]"
+            }`}
+          >
+            <div className="min-h-[270px]">
+              {stageFallback.eyebrow ? (
+                <div className="mb-[25px] text-[16px] font-medium text-accent">
+                  {stageFallback.eyebrow}
+                </div>
+              ) : null}
+
+              <h1 className="max-w-[720px] text-[24px] font-semibold leading-[1.25] tracking-[-0.02em] text-ink min-h-[30px]">
+                {streamedTitle}
+              </h1>
+
+              {streamedBody ? (
+                <div className="mt-[18px] max-w-[720px] whitespace-pre-line text-[18px] leading-[1.55] text-[#3f4658]">
+                  {streamedBody}
+                </div>
+              ) : null}
+
+              <BriefCard
+                briefText={state.artifactContent?.briefText}
+                briefQuote={state.artifactContent?.briefQuote}
+                streamedBriefText={streamedBriefText}
+                streamedBriefQuote={streamedBriefQuote}
+                onShowDirections={() => handleMessageSubmit("show me directions")}
+                isSubmitting={state.isSubmitting}
+                showDirectionsCta={
+                  state.activeStage === stageIds.s5Brief &&
+                  Boolean(state.artifactContent?.briefText) &&
+                  !state.isSubmitting &&
+                  !isDirectionsStage &&
+                  allStreamingDone
+                }
+              />
+
+              {isDirectionsStage && directionOptions.length > 0 ? (
+                <div className="mt-8">
+                  <DirectionsView
+                    directions={directionOptions}
+                    plannerReply={state.plannerReply || ""}
+                    couple={displayCouple}
+                    occasion={state.plannerNotes?.occasion ? state.plannerNotes.occasion : ""}
+                    onSelectDirection={handleDirectionSelect}
+                  />
+                </div>
+              ) : null}
+
+              {allStreamingDone ? (
+                <ChipSuggestions
+                  chipPool={stageChipPool}
+                  selectedChips={selectedChips}
+                  onToggleChip={toggleChip}
+                  isSubmitting={state.isSubmitting}
+                />
+              ) : null}
+
+              {state.isSubmitting && pendingInput ? (
+                <div className="mt-[36px] max-w-[720px]">
+                  <div className="text-[14px] font-medium leading-[1.45] tracking-[-0.01em] text-[#667085]">
+                    {pendingInput}
+                  </div>
+                  <div className="mt-[12px] text-[15px] italic leading-[1.45] text-[#98a1b2]">
+                    {state.activeStage === stageIds.s5Brief
+                      ? "Let me pull this together..."
+                      : "Let me think about that..."}
+                  </div>
+                </div>
+              ) : null}
+
+              {state.errorMessage ? (
+                <div className="mt-[24px] flex items-center justify-between rounded-xl border border-[#f5c6cb] bg-[#f8d7da] px-5 py-3 text-[14px] font-medium text-[#721c24]">
+                  <span>{state.errorMessage}</span>
+                  <button
+                    type="button"
+                    onClick={() => window.location.reload()}
+                    className="ml-4 rounded bg-[#721c24] px-3 py-1 text-[12px] text-white hover:bg-[#5a161c]"
+                  >
+                    Retry
+                  </button>
+                </div>
+              ) : null}
+            </div>
+          </div>
+
+          <MessageComposer
+            composerPlaceholder={composerPlaceholder}
+            selectedChips={selectedChips}
+            onToggleChip={toggleChip}
+            onSubmit={handleMessageSubmit}
+            canSubmit={state.backendStatus === "ready" && !state.isSubmitting}
+            isSubmitting={state.isSubmitting}
+          />
+        </section>
+      </div>
+    </main>
+  );
+}

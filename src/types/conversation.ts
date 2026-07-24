@@ -26,9 +26,19 @@ export type EventType = (typeof eventTypes)[keyof typeof eventTypes];
 export type PlannerNotesView = {
   couple: string;
   occasion: string;
+  personality?: string;
   feeling: string;
+  brief?: string;
   direction: string;
   plan: string;
+};
+
+export type SelectedChipsView = {
+  personality?: string[];
+  vibe?: string[];
+  events?: string[];
+  directionId?: string;
+  directionName?: string;
 };
 
 export type StageDecision = {
@@ -106,14 +116,16 @@ export type ConversationResponse = {
   sessionId: string;
   responseSource: string;
   plannerReply: string;
-  memoryPatch: Record<string, unknown>;
-  updatedMemoryVersion: number;
+  memoryPatch?: Record<string, unknown>;
+  updatedMemoryVersion?: number;
   stageDecision: StageDecision;
-  staleSections: string[];
-  openQuestions: string[];
+  staleSections?: string[];
+  openQuestions?: string[];
   plannerNotesView: PlannerNotesView;
+  selectedChips?: SelectedChipsView;
   suggestions?: (SuggestionItem | string)[];
   message?: PlannerConversationMessage;
   uiHints?: ConversationUiHints;
   artifactContent?: ArtifactContent | null;
 };
+

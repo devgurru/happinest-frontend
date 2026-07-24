@@ -11,13 +11,16 @@ import {
   type ConversationUiHints,
   type PlannerConversationMessage,
   type PlannerNotesView,
+  type SelectedChipsView,
   type StageId,
 } from "../types/conversation";
 
 const emptyNotes: PlannerNotesView = {
   couple: "",
   occasion: "",
+  personality: "",
   feeling: "",
+  brief: "",
   direction: "",
   plan: "",
 };
@@ -25,6 +28,14 @@ const emptyNotes: PlannerNotesView = {
 const emptyUiHints: ConversationUiHints = {
   composerPlaceholder: null,
   suggestedReplies: [],
+};
+
+const emptySelectedChips: SelectedChipsView = {
+  personality: [],
+  vibe: [],
+  events: [],
+  directionId: "",
+  directionName: "",
 };
 
 export function useConversationSession() {
@@ -36,6 +47,8 @@ export function useConversationSession() {
   const [uiHints, setUiHints] = useState<ConversationUiHints>(emptyUiHints);
   const [plannerNotes, setPlannerNotes] =
     useState<PlannerNotesView>(emptyNotes);
+  const [selectedChipsState, setSelectedChipsState] =
+    useState<SelectedChipsView>(emptySelectedChips);
   const [artifactContent, setArtifactContent] =
     useState<ArtifactContent | null>(null);
   const [openQuestions, setOpenQuestions] = useState<string[]>([]);
@@ -54,16 +67,10 @@ export function useConversationSession() {
     async function checkBackend() {
       try {
         const health = await getBackendHealth();
-        if (!isMounted) {
-          return;
-        }
-
+        if (!isMounted) return;
         setBackendStatus(health.status === "ok" ? "ready" : "unavailable");
       } catch {
-        if (!isMounted) {
-          return;
-        }
-
+        if (!isMounted) return;
         setBackendStatus("unavailable");
       }
     }
@@ -74,6 +81,20 @@ export function useConversationSession() {
     };
   }, []);
 
+  const activeSelectedChips = useMemo(() => {
+    const list: string[] = [];
+    if (selectedChipsState.personality && Array.isArray(selectedChipsState.personality)) {
+      list.push(...selectedChipsState.personality);
+    }
+    if (selectedChipsState.vibe && Array.isArray(selectedChipsState.vibe)) {
+      list.push(...selectedChipsState.vibe);
+    }
+    if (selectedChipsState.events && Array.isArray(selectedChipsState.events)) {
+      list.push(...selectedChipsState.events);
+    }
+    return list;
+  }, [selectedChipsState]);
+
   const state = useMemo(
     () => ({
       sessionId,
@@ -82,6 +103,8 @@ export function useConversationSession() {
       latestMessage,
       uiHints,
       plannerNotes,
+      selectedChipsState,
+      activeSelectedChips,
       artifactContent,
       openQuestions,
       staleSections,
@@ -98,6 +121,8 @@ export function useConversationSession() {
       latestMessage,
       uiHints,
       plannerNotes,
+      selectedChipsState,
+      activeSelectedChips,
       artifactContent,
       openQuestions,
       staleSections,
@@ -200,8 +225,12 @@ export function useConversationSession() {
     if (response.plannerNotesView) {
       setPlannerNotes(response.plannerNotesView);
     }
+    setSelectedChipsState(
+      response.selectedChips ? response.selectedChips : emptySelectedChips,
+    );
     setOpenQuestions(response.openQuestions ?? []);
     setStaleSections(response.staleSections ?? []);
+
     if (typeof response.updatedMemoryVersion === "number") {
       setMemoryVersion(response.updatedMemoryVersion);
     }
@@ -215,5 +244,6 @@ export function useConversationSession() {
     state,
     startSession,
     submitMessage,
+    activeSelectedChips,
   };
 }
