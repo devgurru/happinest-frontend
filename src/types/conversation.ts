@@ -111,14 +111,21 @@ export type ArtifactContent = {
   summaryText?: string;
 };
 
+export type DevTriageInfo = {
+  stage: string;
+  decision: string;
+  next: string;
+  memory: string;
+};
+
 export type ConversationResponse = {
   requestId: string;
   sessionId: string;
   responseSource: string;
   plannerReply: string;
-  memoryPatch?: Record<string, unknown>;
   updatedMemoryVersion?: number;
   stageDecision: StageDecision;
+  memoryPatch?: Record<string, unknown>;
   staleSections?: string[];
   openQuestions?: string[];
   plannerNotesView: PlannerNotesView;
@@ -127,5 +134,5 @@ export type ConversationResponse = {
   message?: PlannerConversationMessage;
   uiHints?: ConversationUiHints;
   artifactContent?: ArtifactContent | null;
+  triage?: DevTriageInfo;
 };
-

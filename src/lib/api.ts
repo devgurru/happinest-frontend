@@ -91,3 +91,24 @@ export async function postConversationTurn(
 
   return (await response.json()) as ConversationResponse;
 }
+
+export async function getSessionMemory(
+  sessionId: string,
+): Promise<{ sessionId: string; versionNo: number; memory: Record<string, unknown> }> {
+  const response = await fetch(`${apiBaseUrl}/api/v2/sessions/${sessionId}/memory`, {
+    method: "GET",
+    headers: {
+      Accept: "application/json",
+    },
+  });
+
+  if (!response.ok) {
+    throw new Error(`Failed to fetch session memory (${response.status})`);
+  }
+
+  return (await response.json()) as {
+    sessionId: string;
+    versionNo: number;
+    memory: Record<string, unknown>;
+  };
+}

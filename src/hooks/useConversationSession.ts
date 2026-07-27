@@ -9,6 +9,7 @@ import {
   type ArtifactContent,
   type ConversationResponse,
   type ConversationUiHints,
+  type DevTriageInfo,
   type PlannerConversationMessage,
   type PlannerNotesView,
   type SelectedChipsView,
@@ -81,6 +82,9 @@ export function useConversationSession() {
     };
   }, []);
 
+  const [latestTriage, setLatestTriage] = useState<DevTriageInfo | null>(null);
+  const [liveMemory, setLiveMemory] = useState<Record<string, unknown> | null>(null);
+
   const activeSelectedChips = useMemo(() => {
     const list: string[] = [];
     if (selectedChipsState.personality && Array.isArray(selectedChipsState.personality)) {
@@ -101,6 +105,8 @@ export function useConversationSession() {
       activeStage,
       plannerReply,
       latestMessage,
+      latestTriage,
+      liveMemory,
       uiHints,
       plannerNotes,
       selectedChipsState,
@@ -119,6 +125,8 @@ export function useConversationSession() {
       activeStage,
       plannerReply,
       latestMessage,
+      latestTriage,
+      liveMemory,
       uiHints,
       plannerNotes,
       selectedChipsState,
@@ -133,6 +141,18 @@ export function useConversationSession() {
       backendStatus,
     ],
   );
+
+  async function fetchLiveMemory() {
+    if (!sessionId) return null;
+    try {
+      const { getSessionMemory } = await import("../lib/api");
+      const res = await getSessionMemory(sessionId);
+      setLiveMemory(res.memory);
+      return res.memory;
+    } catch {
+      return null;
+    }
+  }
 
   async function startSession(primaryName: string, partnerName: string) {
     if (backendStatus !== "ready") {
@@ -235,6 +255,51 @@ export function useConversationSession() {
       setMemoryVersion(response.updatedMemoryVersion);
     }
     setResponseSource(response.responseSource);
+
+    const decType = response.stageDecision?.type || "stay";
+    const targetStage = (response.stageDecision?.stage || activeStage) as StageId;
+
+    const STAGE_ORDER: StageId[] = [
+      stageIds.s1Names,
+      stageIds.s2Basics,
+      stageIds.s3Personality,
+      stageIds.s4Vibe,
+      stageIds.s5Brief,
+      stageIds.s6Directions,
+      stageIds.s7Events,
+      stageIds.s8Guests,
+      stageIds.s9Budget,
+      stageIds.s10Vendors,
+      stageIds.s11Summary,
+    ];
+
+    const idx = STAGE_ORDER.indexOf(targetStage);
+    const nextInSeq = idx >= 0 && idx < STAGE_ORDER.length - 1 ? STAGE_ORDER[idx + 1] : targetStage;
+
+    const currentStg = targetStage;
+    const nextStg = nextInSeq;
+
+    const memoryMap: Record<string, string> = {
+      s1_names: "identity",
+      s2_basics: "occasion",
+      s3_personality: "personality",
+      s4_vibe: "vibe",
+      s5_brief: "brief",
+      s6_directions: "directions",
+      s7_events: "events",
+      s8_guests: "guestCounts",
+      s9_budget: "budget",
+      s10_vendors: "vendors",
+      s11_summary: "summary",
+    };
+
+    setLatestTriage({
+      stage: currentStg,
+      decision: decType,
+      next: nextStg,
+      memory: memoryMap[currentStg] || "none",
+    });
+
     if (response.stageDecision?.stage) {
       setActiveStage(response.stageDecision.stage as StageId);
     }
@@ -244,6 +309,7 @@ export function useConversationSession() {
     state,
     startSession,
     submitMessage,
+    fetchLiveMemory,
     activeSelectedChips,
   };
 }

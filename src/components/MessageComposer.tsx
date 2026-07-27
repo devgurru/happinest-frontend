@@ -9,6 +9,8 @@ type MessageComposerProps = {
   onSubmit: (messageText: string, file?: File) => Promise<void>;
   canSubmit: boolean;
   isSubmitting: boolean;
+  onFetchLiveMemory?: () => Promise<unknown>;
+  debugMemoryData?: Record<string, unknown> | null;
 };
 
 export function MessageComposer({
@@ -18,6 +20,8 @@ export function MessageComposer({
   onSubmit,
   canSubmit,
   isSubmitting,
+  onFetchLiveMemory,
+  debugMemoryData,
 }: MessageComposerProps) {
   const [inputText, setInputText] = useState("");
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
@@ -71,6 +75,8 @@ export function MessageComposer({
       void handleSubmit();
     }
   }
+
+  const [showDebug, setShowDebug] = useState(false);
 
   return (
     <form
@@ -168,6 +174,28 @@ export function MessageComposer({
           >
             <SendIcon />
           </button>
+        </div>
+
+        <div className="flex flex-col items-start pt-1">
+          <button
+            type="button"
+            onClick={async () => {
+              const nextState = !showDebug;
+              setShowDebug(nextState);
+              if (nextState && onFetchLiveMemory) {
+                await onFetchLiveMemory();
+              }
+            }}
+            className="text-[11px] text-[#8f96a5] underline hover:text-accent"
+          >
+            {showDebug ? "Hide memory" : "Show memory"}
+          </button>
+
+          {showDebug ? (
+            <pre className="mt-2 max-h-[220px] w-full overflow-auto rounded-lg bg-[#151927] p-3 text-[11px] leading-relaxed text-[#f8edf4]">
+              {JSON.stringify(debugMemoryData || {}, null, 2)}
+            </pre>
+          ) : null}
         </div>
       </div>
     </form>

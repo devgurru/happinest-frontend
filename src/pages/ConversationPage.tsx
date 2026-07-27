@@ -4,10 +4,10 @@ import { BriefCard } from "../components/BriefCard";
 import { DirectionsView } from "../components/DirectionsView";
 import { ChipSuggestions } from "../components/ChipSuggestions";
 import { MessageComposer } from "../components/MessageComposer";
+import { DevTriageBar } from "../components/DevTriageBar";
 import { stageIds, type DirectionOption, type StageId } from "../types/conversation";
 import type { useConversationSession } from "../hooks/useConversationSession";
 import { useSequentialTypewriter } from "../hooks/useSequentialTypewriter";
-
 
 type ConversationPageProps = {
   session: ReturnType<typeof useConversationSession>;
@@ -58,7 +58,7 @@ function getStageFallback(stage: StageId, displayCouple: string) {
 }
 
 export function ConversationPage({ session }: ConversationPageProps) {
-  const { state, submitMessage, activeSelectedChips } = session;
+  const { state, submitMessage, activeSelectedChips, fetchLiveMemory } = session;
   const [selectedChips, setSelectedChips] = useState<string[]>([]);
   const [stageChipPool, setStageChipPool] = useState<string[]>([]);
   const [pendingInput, setPendingInput] = useState("");
@@ -168,21 +168,40 @@ export function ConversationPage({ session }: ConversationPageProps) {
             }`}
           >
             <div className="min-h-[270px]">
-              {stageFallback.eyebrow ? (
-                <div className="mb-[25px] text-[16px] font-medium text-accent">
-                  {stageFallback.eyebrow}
-                </div>
-              ) : null}
+              <div
+                className={`mb-[24px] max-w-[800px] rounded-[14px] border px-[26px] py-[24px] transition-all ${
+                  state.latestTriage?.decision === "request_clarification"
+                    ? "border-[#f0c7c7] bg-[#fffafa]"
+                    : "border-[#e7dfeb] bg-white shadow-[0_24px_70px_rgba(37,25,45,0.075)]"
+                }`}
+              >
+                {state.latestTriage?.decision === "request_clarification" ? (
+                  <div className="mb-[12px] text-[12px] font-extrabold uppercase tracking-[0.13em] text-[#a36386]">
+                    Clarification Needed
+                  </div>
+                ) : null}
 
-              <h1 className="max-w-[720px] text-[24px] font-semibold leading-[1.25] tracking-[-0.02em] text-ink min-h-[30px]">
-                {streamedTitle}
-              </h1>
+                {stageFallback.eyebrow ? (
+                  <div className="mb-[16px] text-[14px] font-medium text-accent">
+                    {stageFallback.eyebrow}
+                  </div>
+                ) : null}
 
-              {streamedBody ? (
-                <div className="mt-[18px] max-w-[720px] whitespace-pre-line text-[18px] leading-[1.55] text-[#3f4658]">
-                  {streamedBody}
-                </div>
-              ) : null}
+                <h1 className="text-[22px] font-bold leading-[1.25] tracking-[-0.03em] text-ink">
+                  {streamedTitle}
+                </h1>
+
+                {streamedBody ? (
+                  <div className="mt-[14px] whitespace-pre-line text-[16px] leading-[1.58] text-[#424a5b]">
+                    {streamedBody}
+                  </div>
+                ) : null}
+
+                {/* Developer Triage Bar */}
+                {state.latestTriage ? (
+                  <DevTriageBar triage={state.latestTriage} />
+                ) : null}
+              </div>
 
               <BriefCard
                 briefText={state.artifactContent?.briefText}
@@ -250,6 +269,8 @@ export function ConversationPage({ session }: ConversationPageProps) {
             onSubmit={handleMessageSubmit}
             canSubmit={state.backendStatus === "ready" && !state.isSubmitting}
             isSubmitting={state.isSubmitting}
+            onFetchLiveMemory={fetchLiveMemory}
+            debugMemoryData={state.liveMemory || { activeStage: state.activeStage, plannerNotes: state.plannerNotes }}
           />
         </section>
       </div>
