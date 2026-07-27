@@ -109,6 +109,8 @@ export type ArtifactContent = {
   briefQuote?: string;
   directionOptions?: DirectionOption[];
   summaryText?: string;
+  events?: string[];
+  guestCounts?: Record<string, number>;
 };
 
 export type DevTriageInfo = {

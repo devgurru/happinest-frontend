@@ -5,6 +5,7 @@ import { DirectionsView } from "../components/DirectionsView";
 import { ChipSuggestions } from "../components/ChipSuggestions";
 import { MessageComposer } from "../components/MessageComposer";
 import { DevTriageBar } from "../components/DevTriageBar";
+import { GuestCountsCard } from "../components/GuestCountsCard";
 import { stageIds, type DirectionOption, type StageId } from "../types/conversation";
 import type { useConversationSession } from "../hooks/useConversationSession";
 import { useSequentialTypewriter } from "../hooks/useSequentialTypewriter";
@@ -112,6 +113,7 @@ export function ConversationPage({ session }: ConversationPageProps) {
   }, [activeSelectedChips, state.uiHints?.suggestedReplies, state.activeStage]);
 
   const isDirectionsStage = state.activeStage === stageIds.s6Directions;
+  const isGuestsStage = state.activeStage === stageIds.s8Guests;
   const directionOptions = (state.artifactContent?.directionOptions ? state.artifactContent.directionOptions : []) as DirectionOption[];
   const composerPlaceholder = state.uiHints?.composerPlaceholder ? state.uiHints.composerPlaceholder : stageFallback.placeholder;
 
@@ -221,6 +223,17 @@ export function ConversationPage({ session }: ConversationPageProps) {
                     couple={displayCouple}
                     occasion={state.plannerNotes?.occasion ? state.plannerNotes.occasion : ""}
                     onSelectDirection={handleDirectionSelect}
+                  />
+                </div>
+              ) : null}
+
+              {isGuestsStage && (state.artifactContent?.events?.length || state.selectedChipsState?.events?.length) ? (
+                <div className="mt-8">
+                  <GuestCountsCard
+                    events={state.artifactContent?.events || state.selectedChipsState?.events || []}
+                    guestCounts={state.artifactContent?.guestCounts || {}}
+                    onConfirmCounts={(summary) => handleMessageSubmit(summary)}
+                    isSubmitting={state.isSubmitting}
                   />
                 </div>
               ) : null}
