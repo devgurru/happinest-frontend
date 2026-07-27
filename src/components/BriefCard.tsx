@@ -17,34 +17,32 @@ export function BriefCard({
   isSubmitting,
   showDirectionsCta,
 }: BriefCardProps) {
-  if (!briefText) {
-    return null;
-  }
-
   const textToDisplay = streamedBriefText !== undefined ? streamedBriefText : briefText;
   const quoteToDisplay = streamedBriefQuote !== undefined ? streamedBriefQuote : briefQuote;
 
-  if (!textToDisplay && !quoteToDisplay) {
+  if (!briefText && !showDirectionsCta) {
     return null;
   }
 
   return (
     <div className="mt-8 max-w-[720px]">
-      <div className="rounded-2xl border border-[#e8d5e5] bg-white p-6 shadow-[0_4px_20px_rgba(0,0,0,0.03)] transition-all">
-        <div className="text-[12px] font-bold uppercase tracking-[0.15em] text-accent">
-          Wedding Vision Brief
-        </div>
-        {quoteToDisplay ? (
-          <blockquote className="mt-3 text-[16px] italic leading-[1.6] text-[#4a5568] border-l-2 border-accent pl-4 font-serif">
-            "{quoteToDisplay}"
-          </blockquote>
-        ) : null}
-        {textToDisplay ? (
-          <div className="mt-4 whitespace-pre-line text-[15px] leading-[1.65] text-[#2d3748]">
-            {textToDisplay}
+      {briefText || textToDisplay || quoteToDisplay ? (
+        <div className="rounded-2xl border border-[#e8d5e5] bg-white p-6 shadow-[0_4px_20px_rgba(0,0,0,0.03)] transition-all">
+          <div className="text-[12px] font-bold uppercase tracking-[0.15em] text-accent">
+            Wedding Vision Brief
           </div>
-        ) : null}
-      </div>
+          {quoteToDisplay ? (
+            <blockquote className="mt-3 text-[16px] italic leading-[1.6] text-[#4a5568] border-l-2 border-accent pl-4 font-serif">
+              "{quoteToDisplay}"
+            </blockquote>
+          ) : null}
+          {textToDisplay ? (
+            <div className="mt-4 whitespace-pre-line text-[15px] leading-[1.65] text-[#2d3748]">
+              {textToDisplay}
+            </div>
+          ) : null}
+        </div>
+      ) : null}
 
       {showDirectionsCta ? (
         <div className="mt-8">

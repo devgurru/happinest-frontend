@@ -191,13 +191,7 @@ export function ConversationPage({ session }: ConversationPageProps) {
                 streamedBriefQuote={streamedBriefQuote}
                 onShowDirections={() => handleMessageSubmit("show me directions")}
                 isSubmitting={state.isSubmitting}
-                showDirectionsCta={
-                  state.activeStage === stageIds.s5Brief &&
-                  Boolean(state.artifactContent?.briefText) &&
-                  !state.isSubmitting &&
-                  !isDirectionsStage &&
-                  allStreamingDone
-                }
+                showDirectionsCta={state.activeStage === stageIds.s5Brief}
               />
 
               {isDirectionsStage && directionOptions.length > 0 ? (
