@@ -92,7 +92,7 @@ export function NamesPage({
                       htmlFor="primary-name"
                       className="block text-[14px] font-medium text-ink"
                     >
-                      Groom name
+                      Client name
                     </label>
                     <input
                       id="primary-name"
@@ -109,7 +109,7 @@ export function NamesPage({
                       htmlFor="partner-name"
                       className="block text-[14px] font-medium text-ink"
                     >
-                      Bride name
+                      Partner's name
                     </label>
                     <input
                       id="partner-name"
