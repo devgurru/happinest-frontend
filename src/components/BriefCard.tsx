@@ -1,8 +1,6 @@
 type BriefCardProps = {
   briefText?: string;
   briefQuote?: string;
-  streamedBriefText?: string;
-  streamedBriefQuote?: string;
   onShowDirections: () => void;
   isSubmitting: boolean;
   showDirectionsCta: boolean;
@@ -11,14 +9,12 @@ type BriefCardProps = {
 export function BriefCard({
   briefText,
   briefQuote,
-  streamedBriefText,
-  streamedBriefQuote,
   onShowDirections,
   isSubmitting,
   showDirectionsCta,
 }: BriefCardProps) {
-  const textToDisplay = streamedBriefText !== undefined ? streamedBriefText : briefText;
-  const quoteToDisplay = streamedBriefQuote !== undefined ? streamedBriefQuote : briefQuote;
+  const textToDisplay = briefText;
+  const quoteToDisplay = briefQuote;
 
   if (!briefText && !showDirectionsCta) {
     return null;

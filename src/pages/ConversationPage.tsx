@@ -7,9 +7,10 @@ import { ChipSuggestions } from "../components/ChipSuggestions";
 import { MessageComposer } from "../components/MessageComposer";
 import { DevTriageBar } from "../components/DevTriageBar";
 import { GuestCountsCard } from "../components/GuestCountsCard";
+import { StageLoadingIndicator } from "../components/StageLoadingIndicator";
 import { stageIds, type DirectionOption, type StageId } from "../types/conversation";
 import type { useConversationSession } from "../hooks/useConversationSession";
-import { useSequentialTypewriter } from "../hooks/useSequentialTypewriter";
+import { isDevelopmentViewEnabled } from "../utils/env";
 
 type ConversationPageProps = {
   session: ReturnType<typeof useConversationSession>;
@@ -79,20 +80,6 @@ export function ConversationPage({ session }: ConversationPageProps) {
     () => splitPlannerText(activePlannerText || "", stageFallback.title, stageFallback.body),
     [activePlannerText, stageFallback.body, stageFallback.title],
   );
-
-  // Sequential typewriter streaming animation for Title -> Body -> Brief -> Chips
-  const {
-    streamedTitle,
-    streamedBody,
-    streamedBriefQuote,
-    streamedBriefText,
-    allStreamingDone,
-  } = useSequentialTypewriter({
-    title: activePrompt.title,
-    body: activePrompt.body,
-    briefText: state.artifactContent?.briefText,
-    briefQuote: state.artifactContent?.briefQuote,
-  }, 12);
 
   // Sync selectedChips & master chipPool when new turn response arrives
   useEffect(() => {
@@ -213,17 +200,17 @@ export function ConversationPage({ session }: ConversationPageProps) {
                 ) : null}
 
                 <h1 className="text-[22px] font-bold leading-[1.25] tracking-[-0.03em] text-ink">
-                  {streamedTitle}
+                  {activePrompt.title}
                 </h1>
 
-                {streamedBody ? (
+                {activePrompt.body ? (
                   <div className="mt-[14px] whitespace-pre-line text-[16px] leading-[1.58] text-[#424a5b]">
-                    {streamedBody}
+                    {activePrompt.body}
                   </div>
                 ) : null}
 
-                {/* Developer Triage Bar */}
-                {state.latestTriage ? (
+                {/* Developer Triage Bar - only visible when VITE_IS_DEVELOPMENT_VIEW_ENABLED=true */}
+                {isDevelopmentViewEnabled() && state.latestTriage ? (
                   <DevTriageBar triage={state.latestTriage} />
                 ) : null}
               </div>
@@ -231,8 +218,6 @@ export function ConversationPage({ session }: ConversationPageProps) {
               <BriefCard
                 briefText={state.artifactContent?.briefText}
                 briefQuote={state.artifactContent?.briefQuote}
-                streamedBriefText={streamedBriefText}
-                streamedBriefQuote={streamedBriefQuote}
                 onShowDirections={() => handleMessageSubmit("show me directions")}
                 isSubmitting={state.isSubmitting}
                 showDirectionsCta={state.activeStage === stageIds.s5Brief}
@@ -261,26 +246,19 @@ export function ConversationPage({ session }: ConversationPageProps) {
                 </div>
               ) : null}
 
-              {allStreamingDone ? (
-                <ChipSuggestions
-                  chipPool={stageChipPool}
-                  selectedChips={selectedChips}
-                  onToggleChip={toggleChip}
-                  isSubmitting={state.isSubmitting}
-                />
-              ) : null}
+              <ChipSuggestions
+                chipPool={stageChipPool}
+                selectedChips={selectedChips}
+                onToggleChip={toggleChip}
+                isSubmitting={state.isSubmitting}
+              />
 
-              {state.isSubmitting && pendingInput ? (
-                <div className="mt-[36px] max-w-[720px]">
-                  <div className="text-[14px] font-medium leading-[1.45] tracking-[-0.01em] text-[#667085]">
-                    {pendingInput}
-                  </div>
-                  <div className="mt-[12px] text-[15px] italic leading-[1.45] text-[#98a1b2]">
-                    {state.activeStage === stageIds.s5Brief
-                      ? "Let me pull this together..."
-                      : "Let me think about that..."}
-                  </div>
-                </div>
+              {state.isSubmitting ? (
+                <StageLoadingIndicator
+                  stage={state.activeStage}
+                  couple={displayCouple}
+                  pendingInput={pendingInput}
+                />
               ) : null}
 
               {state.errorMessage ? (

@@ -1,6 +1,7 @@
 import { FormEvent, KeyboardEvent, useEffect, useMemo, useRef, useState } from "react";
 import { ImageIcon, MicIcon, SendIcon } from "./icons";
 import { SelectedChipsBar } from "./SelectedChipsBar";
+import { isDevelopmentViewEnabled } from "../utils/env";
 
 type MessageComposerProps = {
   composerPlaceholder: string;
@@ -177,24 +178,28 @@ export function MessageComposer({
         </div>
 
         <div className="flex flex-col items-start pt-1">
-          <button
-            type="button"
-            onClick={async () => {
-              const nextState = !showDebug;
-              setShowDebug(nextState);
-              if (nextState && onFetchLiveMemory) {
-                await onFetchLiveMemory();
-              }
-            }}
-            className="text-[11px] text-[#8f96a5] underline hover:text-accent"
-          >
-            {showDebug ? "Hide memory" : "Show memory"}
-          </button>
+          {isDevelopmentViewEnabled() ? (
+            <>
+              <button
+                type="button"
+                onClick={async () => {
+                  const nextState = !showDebug;
+                  setShowDebug(nextState);
+                  if (nextState && onFetchLiveMemory) {
+                    await onFetchLiveMemory();
+                  }
+                }}
+                className="text-[11px] text-[#8f96a5] underline hover:text-accent"
+              >
+                {showDebug ? "Hide memory" : "Show memory"}
+              </button>
 
-          {showDebug ? (
-            <pre className="mt-2 max-h-[220px] w-full overflow-auto rounded-lg bg-[#151927] p-3 text-[11px] leading-relaxed text-[#f8edf4]">
-              {JSON.stringify(debugMemoryData || {}, null, 2)}
-            </pre>
+              {showDebug ? (
+                <pre className="mt-2 max-h-[220px] w-full overflow-auto rounded-lg bg-[#151927] p-3 text-[11px] leading-relaxed text-[#f8edf4]">
+                  {JSON.stringify(debugMemoryData || {}, null, 2)}
+                </pre>
+              ) : null}
+            </>
           ) : null}
         </div>
       </div>
