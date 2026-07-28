@@ -106,6 +106,14 @@ export function ConversationPage({ session }: ConversationPageProps) {
   const composerPlaceholder = state.uiHints?.composerPlaceholder ? state.uiHints.composerPlaceholder : stageFallback.placeholder;
 
   function toggleChip(chipLabel: string) {
+    if (state.activeStage === stageIds.s2Basics) {
+      setSelectedChips((prev) => {
+        const exists = prev.some((c) => c.toLowerCase() === chipLabel.toLowerCase());
+        return exists ? [] : [chipLabel];
+      });
+      return;
+    }
+
     const isS3OrS4 = state.activeStage === stageIds.s3Personality || state.activeStage === stageIds.s4Vibe;
     setSelectedChips((prev) => {
       const exists = prev.some((c) => c.toLowerCase() === chipLabel.toLowerCase());

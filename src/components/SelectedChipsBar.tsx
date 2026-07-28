@@ -13,7 +13,7 @@ export function SelectedChipsBar({
 
   return (
     <div className="flex flex-wrap items-center gap-2 px-1 pb-1">
-      <span className="text-[12px] font-medium text-[#667085]">
+      {/* <span className="text-[12px] font-medium text-[#667085]">
         Selected chips:
       </span>
       {selectedChips.map((chip) => (
@@ -31,7 +31,7 @@ export function SelectedChipsBar({
             ×
           </button>
         </span>
-      ))}
+      ))} */}
     </div>
   );
 }
