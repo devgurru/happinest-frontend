@@ -99,13 +99,6 @@ export function Sidebar({ displayCouple, plannerNotes }: SidebarProps) {
           </div>
         ) : null}
       </div>
-
-      <button
-        type="button"
-        className="absolute bottom-[24px] left-[32px] text-[12px] italic tracking-[0.01em] text-[#7f8898] hover:text-accent"
-      >
-        What is a wedding brief?
-      </button>
     </aside>
   );
 }

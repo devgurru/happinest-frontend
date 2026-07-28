@@ -1,3 +1,4 @@
+import toast, { Toaster } from "react-hot-toast";
 import { useEffect, useMemo, useState } from "react";
 import { Sidebar } from "../components/Sidebar";
 import { BriefCard } from "../components/BriefCard";
@@ -118,10 +119,31 @@ export function ConversationPage({ session }: ConversationPageProps) {
   const composerPlaceholder = state.uiHints?.composerPlaceholder ? state.uiHints.composerPlaceholder : stageFallback.placeholder;
 
   function toggleChip(chipLabel: string) {
+    const isS3OrS4 = state.activeStage === stageIds.s3Personality || state.activeStage === stageIds.s4Vibe;
     setSelectedChips((prev) => {
       const exists = prev.some((c) => c.toLowerCase() === chipLabel.toLowerCase());
       if (exists) {
         return prev.filter((c) => c.toLowerCase() !== chipLabel.toLowerCase());
+      }
+      if (isS3OrS4 && prev.length >= 3) {
+        toast.error("You can select up to 3 options. Please uncheck one to choose another.", {
+          duration: 3500,
+          position: "top-right",
+          style: {
+            borderRadius: "12px",
+            background: "#1e293b",
+            color: "#fff",
+            fontSize: "14px",
+            fontWeight: "500",
+            padding: "12px 16px",
+            boxShadow: "0 10px 25px rgba(0,0,0,0.2)",
+          },
+          iconTheme: {
+            primary: "#f43f5e",
+            secondary: "#fff",
+          },
+        });
+        return prev;
       }
       return [...prev, chipLabel];
     });
@@ -154,7 +176,8 @@ export function ConversationPage({ session }: ConversationPageProps) {
   }
 
   return (
-    <main className="min-h-screen bg-[#fffafd] text-ink">
+    <main className="min-h-screen bg-[#faf8fc] text-[#1d1d1f]">
+      <Toaster position="top-right" />
       <div className="grid min-h-screen grid-cols-[260px_1fr]">
         <Sidebar displayCouple={displayCouple} plannerNotes={state.plannerNotes} />
 
