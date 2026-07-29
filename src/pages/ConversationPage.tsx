@@ -7,6 +7,7 @@ import { ChipSuggestions } from "../components/ChipSuggestions";
 import { MessageComposer } from "../components/MessageComposer";
 import { DevTriageBar } from "../components/DevTriageBar";
 import { GuestCountsCard } from "../components/GuestCountsCard";
+import { VendorsCard } from "../components/VendorsCard";
 import { StageLoadingIndicator } from "../components/StageLoadingIndicator";
 import { stageIds, type DirectionOption, type StageId } from "../types/conversation";
 import type { useConversationSession } from "../hooks/useConversationSession";
@@ -102,6 +103,7 @@ export function ConversationPage({ session }: ConversationPageProps) {
 
   const isDirectionsStage = state.activeStage === stageIds.s6Directions;
   const isGuestsStage = state.activeStage === stageIds.s8Guests;
+  const isVendorsStage = state.activeStage === stageIds.s10Vendors;
   const directionOptions = (state.artifactContent?.directionOptions ? state.artifactContent.directionOptions : []) as DirectionOption[];
   const composerPlaceholder = state.uiHints?.composerPlaceholder ? state.uiHints.composerPlaceholder : stageFallback.placeholder;
 
@@ -115,30 +117,33 @@ export function ConversationPage({ session }: ConversationPageProps) {
     }
 
     const isS3OrS4 = state.activeStage === stageIds.s3Personality || state.activeStage === stageIds.s4Vibe;
+    const exists = selectedChips.some((c) => c.toLowerCase() === chipLabel.toLowerCase());
+
+    if (isS3OrS4 && !exists && selectedChips.length >= 3) {
+      toast.error("You can select up to 3 options. Please uncheck one to choose another.", {
+        id: "max-chips-error",
+        duration: 3500,
+        position: "top-right",
+        style: {
+          borderRadius: "12px",
+          background: "#1e293b",
+          color: "#fff",
+          fontSize: "14px",
+          fontWeight: "500",
+          padding: "12px 16px",
+          boxShadow: "0 10px 25px rgba(0,0,0,0.2)",
+        },
+        iconTheme: {
+          primary: "#f43f5e",
+          secondary: "#fff",
+        },
+      });
+      return;
+    }
+
     setSelectedChips((prev) => {
-      const exists = prev.some((c) => c.toLowerCase() === chipLabel.toLowerCase());
       if (exists) {
         return prev.filter((c) => c.toLowerCase() !== chipLabel.toLowerCase());
-      }
-      if (isS3OrS4 && prev.length >= 3) {
-        toast.error("You can select up to 3 options. Please uncheck one to choose another.", {
-          duration: 3500,
-          position: "top-right",
-          style: {
-            borderRadius: "12px",
-            background: "#1e293b",
-            color: "#fff",
-            fontSize: "14px",
-            fontWeight: "500",
-            padding: "12px 16px",
-            boxShadow: "0 10px 25px rgba(0,0,0,0.2)",
-          },
-          iconTheme: {
-            primary: "#f43f5e",
-            secondary: "#fff",
-          },
-        });
-        return prev;
       }
       return [...prev, chipLabel];
     });
@@ -249,6 +254,20 @@ export function ConversationPage({ session }: ConversationPageProps) {
                     events={state.artifactContent?.events || state.selectedChipsState?.events || []}
                     guestCounts={state.artifactContent?.guestCounts || {}}
                     onConfirmCounts={(summary) => handleMessageSubmit(summary)}
+                    isSubmitting={state.isSubmitting}
+                  />
+                </div>
+              ) : null}
+
+              {isVendorsStage ? (
+                <div className="mt-8">
+                  <VendorsCard
+                    events={state.artifactContent?.events || state.selectedChipsState?.events || []}
+                    guestCounts={state.artifactContent?.guestCounts || {}}
+                    budget={state.artifactContent?.budget || {}}
+                    eventVendorSuggestions={state.artifactContent?.eventVendorSuggestions || {}}
+                    vendorPreferences={state.artifactContent?.vendorPreferences || {}}
+                    onConfirmVendors={(summary) => handleMessageSubmit(summary)}
                     isSubmitting={state.isSubmitting}
                   />
                 </div>

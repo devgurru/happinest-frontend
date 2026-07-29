@@ -14,6 +14,40 @@ export function StageLoadingIndicator({
   const isDirections = stage === stageIds.s6Directions;
   const isBrief = stage === stageIds.s5Brief;
 
+  if (isDirections) {
+    return (
+      <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-md animate-in fade-in duration-200">
+        <div className="mx-4 flex w-full max-w-md flex-col items-center rounded-3xl border border-white/40 bg-white/95 p-8 text-center shadow-[0_25px_60px_-15px_rgba(0,0,0,0.3)] backdrop-blur-xl animate-in zoom-in-95 duration-300">
+          {/* Dual Ring Circular Spinner */}
+          <div className="relative flex h-16 w-16 items-center justify-center">
+            <div className="absolute h-16 w-16 animate-spin rounded-full border-4 border-accent/20 border-t-accent"></div>
+            <div className="h-10 w-10 animate-ping rounded-full bg-accent/20"></div>
+            <div className="h-6 w-6 rounded-full bg-accent shadow-lg shadow-accent/40"></div>
+          </div>
+
+          <div className="mt-6 text-[12px] font-extrabold uppercase tracking-[0.16em] text-accent">
+            Directions & Planning
+          </div>
+
+          <h3 className="mt-2 text-[20px] font-bold text-ink">
+            {pendingInput ? `Saving direction...` : `Preparing design concepts...`}
+          </h3>
+
+          <p className="mt-2 text-[14px] leading-relaxed text-[#64748b]">
+            {pendingInput
+              ? `Finalizing your chosen aesthetic and setting up the event roadmap for ${couple}.`
+              : `Blending your venue, vibe, and personality into custom visual directions.`}
+          </p>
+
+          <div className="mt-6 flex items-center gap-2 rounded-full bg-[#faf5f9] px-4 py-1.5 text-[12px] font-semibold text-accent">
+            <span className="h-2 w-2 animate-pulse rounded-full bg-accent"></span>
+            {pendingInput ? `Saving direction` : `Generating concepts`}
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="mt-8 max-w-[760px] animate-in fade-in duration-300">
       {pendingInput ? (
@@ -22,40 +56,7 @@ export function StageLoadingIndicator({
         </div>
       ) : null}
 
-      {isDirections ? (
-        <div className="rounded-2xl border border-[#e8d5e5] bg-gradient-to-r from-white via-[#faf5f9] to-white p-6 shadow-[0_8px_30px_rgba(200,52,132,0.06)]">
-          <div className="flex items-center gap-3">
-            <div className="relative flex h-4 w-4 items-center justify-center">
-              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-accent opacity-75"></span>
-              <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-accent"></span>
-            </div>
-            <span className="text-[14px] font-extrabold uppercase tracking-[0.14em] text-accent">
-              Concept Generation
-            </span>
-          </div>
-
-          <h3 className="mt-3 text-[18px] font-bold text-ink">
-            Curating 3 distinct design concepts for {couple}...
-          </h3>
-          <p className="mt-1 text-[14px] text-[#64748b]">
-            Blending your venue, vibe, and personality into custom visual directions.
-          </p>
-
-          {/* Skeleton Concept Cards Grid */}
-          <div className="mt-6 grid grid-cols-1 md:grid-cols-3 gap-4">
-            {[1, 2, 3].map((card) => (
-              <div
-                key={card}
-                className="relative overflow-hidden rounded-xl border border-[#e2e8f0] bg-white p-4 shadow-sm"
-              >
-                <div className="h-28 w-full rounded-lg bg-gradient-to-r from-[#f1f5f9] via-[#e2e8f0] to-[#f1f5f9] animate-pulse"></div>
-                <div className="mt-3 h-4 w-3/4 rounded bg-slate-200 animate-pulse"></div>
-                <div className="mt-2 h-3 w-1/2 rounded bg-slate-100 animate-pulse"></div>
-              </div>
-            ))}
-          </div>
-        </div>
-      ) : isBrief ? (
+      {isBrief ? (
         <div className="rounded-2xl border border-[#e2e8f0] bg-white p-6 shadow-sm">
           <div className="flex items-center gap-3">
             <div className="h-4 w-4 animate-spin rounded-full border-2 border-accent border-t-transparent"></div>
