@@ -111,6 +111,12 @@ export type ArtifactContent = {
   summaryText?: string;
   events?: string[];
   guestCounts?: Record<string, number>;
+  budget?: {
+    range?: string;
+    currency?: string;
+  };
+  eventVendorSuggestions?: Record<string, string[]>;
+  vendorPreferences?: Record<string, string[] | string>;
 };
 
 export type DevTriageInfo = {
