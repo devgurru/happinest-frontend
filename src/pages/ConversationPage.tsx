@@ -176,22 +176,23 @@ export function ConversationPage({ session }: ConversationPageProps) {
   }
 
   return (
-    <main className="min-h-screen bg-[#faf8fc] text-[#1d1d1f]">
+    <main className="h-screen overflow-hidden bg-[#faf8fc] text-[#1d1d1f]">
       <Toaster position="top-right" />
-      <div className="grid min-h-screen grid-cols-[260px_1fr]">
+      <div className="grid h-screen grid-cols-[260px_1fr] overflow-hidden">
         <Sidebar displayCouple={displayCouple} plannerNotes={state.plannerNotes} />
 
-        <section className="relative min-h-screen overflow-y-auto bg-gradient-to-br from-white via-white to-[#fff4fb]">
-          <div className="absolute right-[41px] top-[36px] text-[14px] leading-6 text-[#9aa3b4]">
+        <section className="relative flex flex-col h-screen overflow-hidden bg-gradient-to-br from-white via-white to-[#fff4fb]">
+          <div className="absolute right-[41px] top-[36px] z-20 text-[14px] leading-6 text-[#9aa3b4]">
             Already have an account?{" "}
             <a href="#" className="font-medium text-accent">Sign in</a>
           </div>
 
-          <div
-            className={`mx-auto flex min-h-screen w-full flex-col justify-center pb-[160px] pt-[96px] ${
-              isDirectionsStage ? "max-w-[1200px] px-8" : "max-w-[760px]"
-            }`}
-          >
+          <div className="flex-1 overflow-y-auto w-full">
+            <div
+              className={`mx-auto flex min-h-full w-full flex-col justify-start md:justify-center pb-[40px] pt-[80px] ${
+                isDirectionsStage ? "max-w-[1200px] px-8" : "max-w-[760px] px-4"
+              }`}
+            >
             <div className="min-h-[270px]">
               <div
                 className={`mb-[24px] max-w-[800px] rounded-[14px] border px-[26px] py-[24px] transition-all ${
@@ -301,6 +302,7 @@ export function ConversationPage({ session }: ConversationPageProps) {
                 </div>
               ) : null}
             </div>
+          </div>
           </div>
 
           <MessageComposer

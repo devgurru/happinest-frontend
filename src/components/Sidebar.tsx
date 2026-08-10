@@ -10,20 +10,22 @@ export function Sidebar({ displayCouple, plannerNotes }: SidebarProps) {
   const { occasion, personality, feeling, brief, direction, plan } = plannerNotes;
 
   return (
-    <aside className="relative min-h-screen border-r border-[#e5e8ef] bg-white px-[32px] py-[44px]">
-      <div className="text-[20px] font-semibold tracking-[-0.02em] text-accent">
-        happinest
-      </div>
-      <div className="mt-[8px] text-[13px] italic leading-[1.5] text-[#667085]">
-        {coupleText}
-        {occasion ? ` · ${occasion}` : ""}
+    <aside className="h-screen flex flex-col shrink-0 border-r border-[#e5e8ef] bg-white px-[32px] py-[44px] overflow-hidden">
+      <div className="shrink-0">
+        <div className="text-[20px] font-semibold tracking-[-0.02em] text-accent">
+          happinest
+        </div>
+        <div className="mt-[8px] text-[13px] italic leading-[1.5] text-[#667085]">
+          {coupleText}
+          {occasion ? ` · ${occasion}` : ""}
+        </div>
+
+        <div className="mt-[24px] h-[4px] w-[203px] rounded-full bg-[#e3e7ee]">
+          <div className="h-full w-[44px] rounded-full bg-accent" />
+        </div>
       </div>
 
-      <div className="mt-[24px] h-[4px] w-[203px] rounded-full bg-[#e3e7ee]">
-        <div className="h-full w-[44px] rounded-full bg-accent" />
-      </div>
-
-      <div className="mt-[32px] space-y-[22px] overflow-y-auto max-h-[calc(100vh-180px)] pr-1">
+      <div className="mt-[32px] flex-1 space-y-[22px] overflow-y-auto pr-1">
         <div>
           <div className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[#5f6878]">
             The Couple

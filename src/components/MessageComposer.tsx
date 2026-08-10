@@ -82,7 +82,7 @@ export function MessageComposer({
   return (
     <form
       onSubmit={handleSubmit}
-      className="absolute bottom-0 left-0 right-0 border-t border-[#e4e7ee] bg-white/95 px-[40px] py-[14px] backdrop-blur"
+      className="relative z-10 shrink-0 w-full border-t border-[#e4e7ee] bg-white/95 px-[40px] py-[14px] backdrop-blur"
     >
       <div className="mx-auto flex max-w-[760px] flex-col gap-[8px]">
         <SelectedChipsBar
