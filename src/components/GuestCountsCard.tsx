@@ -33,11 +33,16 @@ export function GuestCountsCard({
   }
 
   function handleSubmit() {
-    const parts = events.map((ev) => {
-      const val = localCounts[ev] || guestCounts[ev] || 100;
-      return `${ev}: ${val}`;
-    });
-    onConfirmCounts(parts.join(", "));
+    const filledParts: string[] = [];
+    for (const ev of events) {
+      const val = (localCounts[ev] ?? (guestCounts[ev] !== undefined ? String(guestCounts[ev]) : "")).trim();
+      if (val) {
+        filledParts.push(`${ev}: ${val}`);
+      }
+    }
+    if (filledParts.length > 0) {
+      onConfirmCounts(filledParts.join(", "));
+    }
   }
 
   if (!events || events.length === 0) {
@@ -51,12 +56,12 @@ export function GuestCountsCard({
       </div>
 
       <h2 className="mb-5 text-[20px] font-bold text-ink">
-        Here's what I'm estimating — adjust anything that's off.
+        Enter guest counts for your confirmed events.
       </h2>
 
       <div className="flex flex-col gap-3">
         {events.map((ev) => {
-          const rawVal = localCounts[ev] ?? String(guestCounts[ev] ?? "");
+          const rawVal = localCounts[ev] ?? (guestCounts[ev] !== undefined && guestCounts[ev] !== null ? String(guestCounts[ev]) : "");
           return (
             <div
               key={ev}
