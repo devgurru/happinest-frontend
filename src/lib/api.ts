@@ -1,6 +1,6 @@
 import type { ConversationResponse } from "../types/conversation";
 
-const apiBaseUrl = import.meta.env.VITE_API_BASE_URL ;
+const apiBaseUrl = import.meta.env.VITE_API_BASE_URL || "http://localhost:8000";
 
 export async function getBackendHealth(): Promise<{ status: string }> {
   const response = await fetch(`${apiBaseUrl}/health`, {
@@ -90,4 +90,25 @@ export async function postConversationTurn(
   }
 
   return (await response.json()) as ConversationResponse;
+}
+
+export async function getSessionMemory(
+  sessionId: string,
+): Promise<{ sessionId: string; versionNo: number; memory: Record<string, unknown> }> {
+  const response = await fetch(`${apiBaseUrl}/api/v2/sessions/${sessionId}/memory`, {
+    method: "GET",
+    headers: {
+      Accept: "application/json",
+    },
+  });
+
+  if (!response.ok) {
+    throw new Error(`Failed to fetch session memory (${response.status})`);
+  }
+
+  return (await response.json()) as {
+    sessionId: string;
+    versionNo: number;
+    memory: Record<string, unknown>;
+  };
 }
