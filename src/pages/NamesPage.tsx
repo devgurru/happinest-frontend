@@ -15,12 +15,26 @@ export function NamesPage({
 }: NamesPageProps) {
   const [primaryName, setPrimaryName] = useState("");
   const [partnerName, setPartnerName] = useState("");
+  const [primaryTouched, setPrimaryTouched] = useState(false);
+  const [partnerTouched, setPartnerTouched] = useState(false);
+
+  const cleanPrimary = primaryName.trim();
+  const cleanPartner = partnerName.trim();
+
+  const isPrimaryValid = cleanPrimary.length >= 3 && !/[0-9]/.test(cleanPrimary);
+  const isPartnerValid = cleanPartner.length >= 3 && !/[0-9]/.test(cleanPartner);
 
   const canSubmitNames =
-    primaryName.trim().length > 0 &&
-    partnerName.trim().length > 0 &&
+    isPrimaryValid &&
+    isPartnerValid &&
     backendStatus === "ready" &&
     !isSubmitting;
+
+  function handleNameChange(value: string, setter: (val: string) => void) {
+    // Strip out all numbers (digits 0-9)
+    const sanitized = value.replace(/[0-9]/g, "");
+    setter(sanitized);
+  }
 
   const helperText = errorMessage
     ? errorMessage
@@ -32,8 +46,10 @@ export function NamesPage({
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    setPrimaryTouched(true);
+    setPartnerTouched(true);
     if (!canSubmitNames) return;
-    await onStartSession(primaryName.trim(), partnerName.trim());
+    await onStartSession(cleanPrimary, cleanPartner);
   }
 
   return (
@@ -97,11 +113,17 @@ export function NamesPage({
                     <input
                       id="primary-name"
                       value={primaryName}
-                      onChange={(e) => setPrimaryName(e.target.value)}
+                      onChange={(e) => handleNameChange(e.target.value, setPrimaryName)}
+                      onBlur={() => setPrimaryTouched(true)}
                       placeholder="e.g. Arjun"
                       autoComplete="given-name"
                       className="mt-3 h-[54px] w-full rounded-[12px] border border-[#ef4d9a] px-4 text-[17px] text-ink outline-none placeholder:text-[#b6bdcb] focus:ring-0"
                     />
+                    {primaryTouched && primaryName.length > 0 && !isPrimaryValid && (
+                      <p className="mt-1 text-xs text-[#c14f6a]">
+                        Name must be at least 3 characters long (no numbers).
+                      </p>
+                    )}
                   </div>
 
                   <div className="mt-6">
@@ -114,11 +136,17 @@ export function NamesPage({
                     <input
                       id="partner-name"
                       value={partnerName}
-                      onChange={(e) => setPartnerName(e.target.value)}
+                      onChange={(e) => handleNameChange(e.target.value, setPartnerName)}
+                      onBlur={() => setPartnerTouched(true)}
                       placeholder="e.g. Priya"
                       autoComplete="additional-name"
                       className="mt-3 h-[54px] w-full rounded-[12px] border border-border px-4 text-[17px] text-ink outline-none placeholder:text-[#b6bdcb] focus:border-[#ef4d9a] focus:ring-0"
                     />
+                    {partnerTouched && partnerName.length > 0 && !isPartnerValid && (
+                      <p className="mt-1 text-xs text-[#c14f6a]">
+                        Name must be at least 3 characters long (no numbers).
+                      </p>
+                    )}
                   </div>
 
                   <button
