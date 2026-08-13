@@ -104,6 +104,25 @@ export type DirectionOption = {
   vibeTags: string[];
 };
 
+export type RecommendedVendor = {
+  id: string;
+  slug: string;
+  name: string;
+  vendorType: string;
+  city: string;
+  region: string;
+  description: string;
+  pricingSummary: string;
+  isPreferred: boolean;
+  similarity: number;
+};
+
+export type VendorRecInfo = {
+  suggestions: RecommendedVendor[];
+  offset: number;
+  selected: { id: string; slug: string; name: string } | null;
+};
+
 export type ArtifactContent = {
   briefText?: string;
   briefQuote?: string;
@@ -117,6 +136,7 @@ export type ArtifactContent = {
   };
   eventVendorSuggestions?: Record<string, string[]>;
   vendorPreferences?: Record<string, string[] | string>;
+  vendorRecommendations?: Record<string, VendorRecInfo>;
 };
 
 export type DevTriageInfo = {

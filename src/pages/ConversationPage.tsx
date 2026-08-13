@@ -268,6 +268,7 @@ export function ConversationPage({ session }: ConversationPageProps) {
                     budget={state.artifactContent?.budget || {}}
                     eventVendorSuggestions={state.artifactContent?.eventVendorSuggestions || {}}
                     vendorPreferences={state.artifactContent?.vendorPreferences || {}}
+                    vendorRecommendations={state.artifactContent?.vendorRecommendations || undefined}
                     onConfirmVendors={(summary) => handleMessageSubmit(summary)}
                     isSubmitting={state.isSubmitting}
                   />
